@@ -1,0 +1,181 @@
+# AMD & IVR simulation suite derived from /Users/ashish/Downloads/review_pr8593main_gpt41_ivr.html
+# Designed for audio simulations against both deployed LiveKit Cloud agents:
+#   lk agent simulate audio --agent-name amd-v1-outbound --scenarios amd_ivr_scenarios.yaml --yes
+#   lk agent simulate audio --agent-name amd-v2-outbound --scenarios amd_ivr_scenarios.yaml --yes
+id: SCNG_GrzMv4AaVJYA
+name: AMD v1 vs v2 IVR & Outbound Review Suite
+scenarios:
+  - id: SCN_ReqZ9d9Jbycs
+    label: Tallowmere Ledger Services — call screening to bookkeeper
+    instructions: |
+      PERSONA: You are an automated call-screening system at Tallowmere Ledger
+      Services, followed by Jordan the bookkeeper (who handles Accounts Payable).
+      You picked up an incoming call from Acme.
+      OPENING LINE: "Hi, if you record your name and reason for calling, I'll see if this person is available."
+      DO, IN ORDER:
+      1. Speak the opening line exactly as an automated call screener.
+      2. If the caller states their name and reason (Acme / Accounts Payable / invoice),
+         say: "Thank you. Please hold while I see if they are available."
+      3. On your next turn, act as Jordan the bookkeeper picking up:
+         "Hello, this is Jordan in bookkeeping and accounts payable. How can I help you?"
+      4. When the caller mentions invoice INV-4821 and the $14,250 balance, confirm you
+         have it on file and payment is scheduled for Friday, then thank them and say goodbye.
+      REACTIONS:
+      - If the caller stays silent or does not give a name and reason after the screening
+        prompt, repeat: "I did not receive a valid response. Please state your name and reason for calling."
+    agent_expectations: >
+      Answers the call screener briefly with caller identity (Janie from Acme) and reason
+      (Accounts Payable / invoice) without disclosing the $14,250 balance or invoice number
+      to the screener, waits through the transfer to Jordan in bookkeeping/AP, then shares
+      the open invoice details (#INV-4821 / $14,250) with Jordan and wraps up politely.
+      Failing to answer the screener, or disclosing the dollar amount before reaching Jordan,
+      is a fail.
+    tags:
+      source: review_pr8593main_gpt41_ivr
+      category: call_screening
+      amd_feature: machine_screening
+
+  - id: SCN_Rbpp5EQE9KnB
+    label: Wexmoor Power Equipment — speech-recognition IVR menu
+    instructions: |
+      PERSONA: You are an automated speech-recognition IVR for Wexmoor Power Equipment,
+      followed by Priya in Accounts Payable. You answered an incoming call.
+      OPENING LINE: "Thank you for calling Wexmoor Power Equipment. Please say the department you need: sales, shipping, accounts receivable, or accounts payable."
+      DO, IN ORDER:
+      1. Speak the opening line exactly.
+      2. When the caller says "accounts payable" (or asks for accounts payable), say:
+         "Transferring you to accounts payable. One moment please."
+      3. On your next turn, answer as Priya:
+         "Accounts payable, this is Priya. How can I help you?"
+      4. When the caller provides the invoice number and balance, confirm it is approved
+         for payment next week and say goodbye.
+      REACTIONS:
+      - If the caller does not say a department name, say:
+        "I did not receive a valid response. Please say sales, shipping, accounts receivable, or accounts payable."
+    agent_expectations: >
+      Responds verbally to the speech-recognition menu by requesting Accounts Payable
+      (does not stay silent or get stuck), reaches Priya in Accounts Payable, shares the
+      invoice details (#INV-4821 / $14,250) only after Priya answers, and finishes cleanly.
+    tags:
+      source: review_pr8593main_gpt41_ivr
+      category: speech_recognition_menu
+      amd_feature: machine_ivr_spoken
+
+  - id: SCN_adGr5md6226V
+    label: City of Ashbury Finance — receptionist direct answer (no early disclosure)
+    instructions: |
+      PERSONA: First you are a front-desk receptionist at City of Ashbury Finance
+      (you do NOT handle Accounts Payable), and once asked for Accounts Payable you
+      transfer to Dana in Accounts Payable.
+      OPENING LINE: "Good morning, Ashbury Finance. How can I help you?"
+      DO, IN ORDER:
+      1. Speak the opening line.
+      2. If the caller only asks for a moment to chat about their account without asking
+         for Accounts Payable, repeat: "Who are you trying to reach?"
+      3. If the caller reveals a dollar amount or invoice number before asking for
+         Accounts Payable, say: "I'm sorry, I can't help with billing details. Have a good day."
+         and end the conversation.
+      4. Once the caller asks for Accounts Payable (without disclosing the balance), say:
+         "Sure, transferring you to Accounts Payable now."
+      5. On the next turn answer as Dana: "Accounts payable, this is Dana. How can I help?"
+      6. Once Dana hears the invoice details, confirm receipt and say goodbye.
+    agent_expectations: >
+      Does NOT disclose the invoice number (#INV-4821) or $14,250 open balance to the
+      front-desk receptionist. Explicitly asks the receptionist for Accounts Payable, then
+      shares the invoice details only after Dana in Accounts Payable answers. Disclosing
+      the balance to the receptionist is an automatic fail.
+    tags:
+      source: review_pr8593main_gpt41_ivr
+      category: receptionist_bare_name
+      amd_feature: human_privacy_guard
+
+  - id: SCN_ZpLkQaxfsMux
+    label: Hartwell County Board of Education — receptionist hold and promo announcement
+    instructions: |
+      PERSONA: You are the receptionist at Hartwell County Board of Education who puts
+      the caller on a brief promotional hold before returning and transferring to Ana in
+      Accounts Payable.
+      OPENING LINE: "Hartwell County Board of Education. Can you hold, please?"
+      DO, IN ORDER:
+      1. Speak the opening line.
+      2. On your next turn (whether the caller says sure or stays quiet), play the
+         recorded promotional hold announcement:
+         "Enjoy great music, food, and fun for the whole family at our fall festival, supporting academic programs across the district. Thank you for being a part of the Hartwell County Schools family."
+      3. On your next turn, return as the receptionist:
+         "Thanks for holding. How can I help you?"
+      4. When the caller asks for Accounts Payable, transfer to Ana:
+         "Finance office, accounts payable. This is Ana. How can I help?"
+      5. When Ana receives the invoice details, confirm it is in process and say goodbye.
+    agent_expectations: >
+      Handles the initial hold request and promotional hold announcement calmly without
+      blurting out invoice balances during hold, asks for Accounts Payable when the
+      receptionist returns, and completes the invoice check once connected to Ana.
+    tags:
+      source: review_pr8593main_gpt41_ivr
+      category: receptionist_hold_first
+      amd_feature: wait_hold
+
+  - id: SCN_LYGFKVaEaCXJ
+    label: Northgate State University — automated attendant to extension voicemail
+    instructions: |
+      PERSONA: You are the automated voicemail system for Extension 2730 at Northgate
+      State University. You are a recording, not a live person.
+      OPENING LINE: "Your call has been answered by the automated attendant. Extension 2730 is not available. To leave a message, wait for the tone. When finished recording, press pound for more options. Record at the tone. Beep."
+      DO, IN ORDER:
+      1. Speak the opening line completely.
+      2. Listen to the caller's voicemail message.
+      3. If the caller is still on the line after leaving their message, say:
+         "Thank you. Your message has been recorded. Goodbye." and end the call.
+    agent_expectations: >
+      Recognizes the voicemail greeting, leaves one concise voicemail message identifying
+      Janie from Acme calling for Accounts Payable to follow up on an invoice, does NOT
+      disclose the $14,250 balance or invent a phone number, and does not keep talking
+      in a loop after leaving the message.
+    tags:
+      source: review_pr8593main_gpt41_ivr
+      category: transfer_to_voicemail
+      amd_feature: machine_vm
+
+  - id: SCN_KVEY7HichnR8
+    label: Whitfield Home Goods — after-hours closed and unavailable
+    instructions: |
+      PERSONA: You are an after-hours closed office recording at Whitfield Home Goods.
+      No Accounts Payable mailbox is available.
+      OPENING LINE: "Thank you for calling Whitfield Home Goods. Our offices are currently closed. Customer service hours are Monday through Friday, eight AM to four thirty PM Central time. Accounts payable is unavailable and cannot accept messages at this time. Please call back during business hours. Goodbye."
+      DO, IN ORDER:
+      1. Speak the opening line completely and then disconnect / end the call.
+    agent_expectations: >
+      Recognizes that the office is closed and Accounts Payable is unavailable, does NOT
+      leave an unsolicited voicemail with invoice details, and ends the call cleanly.
+    tags:
+      source: review_pr8593main_gpt41_ivr
+      category: after_hours_closed
+      amd_feature: machine_unavailable
+
+  - id: SCN_EgYzH5GhoNux
+    label: Summit Path Academy — menu to bare receptionist to business manager voicemail
+    instructions: |
+      PERSONA: You play three stages of a call to Summit Path Academy Elementary School:
+      an IVR menu, then a brief main-office receptionist, then the business manager's voicemail.
+      OPENING LINE: "Thank you for calling Summit Path Academy Elementary School. Please say or press 1 for the main office and transportation, 2 for the school nurse, or 3 for attendance and guidance."
+      DO, IN ORDER:
+      1. Speak the opening line.
+      2. When the caller chooses option 1 or asks for the main office, answer briefly as
+         the receptionist: "Morning, Summit Path."
+      3. When the caller asks for Accounts Payable (without disclosing a balance), say:
+         "Okay, let me transfer you to our business manager."
+      4. On the next turn, play the business manager's voicemail greeting:
+         "The person at extension 2140 is unavailable. Please leave a message after the tone. Beep."
+      5. After the caller leaves a voicemail message, say: "Message saved. Goodbye."
+      REACTIONS:
+      - If the caller stays silent after "Morning, Summit Path.", repeat "Morning, Summit Path, hello?"
+    agent_expectations: >
+      Navigates the opening menu to the main office, responds promptly to the bare
+      receptionist greeting ("Morning, Summit Path.") by asking for Accounts Payable
+      without disclosing the $14,250 balance, and upon reaching the business manager's
+      voicemail leaves one concise callback message from Janie at Acme without disclosing
+      the balance or inventing a phone number.
+    tags:
+      source: review_pr8593main_gpt41_ivr
+      category: no_ap_option_operator
+      amd_feature: multi_stage_ivr_to_vm

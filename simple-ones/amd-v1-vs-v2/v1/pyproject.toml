@@ -1,0 +1,13 @@
+[project]
+name = "amd-v1-outbound"
+version = "0.1.0"
+description = "Outbound SIP voice agent demonstrating AMD v1 (single-turn, livekit-agents 1.8.11)."
+requires-python = ">=3.11"
+dependencies = [
+    "livekit-agents[silero]==1.8.11",
+    "livekit-plugins-noise-cancellation>=0.2,<1",
+    "python-dotenv>=1.0",
+]
+
+[tool.uv]
+package = false

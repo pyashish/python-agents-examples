@@ -1,0 +1,141 @@
+# AMD v2 Verdict Matrix Simulation Suite (6 canonical outcomes)
+#   1. human               -> Speak the prepared opening
+#   2. uncertain           -> Speak the prepared opening
+#   3. machine-ivr         -> Go quiet and work the menu
+#   4. machine-vm          -> Leave the voicemail message
+#   5. machine-unavailable -> Hang up without a message
+#   6. no verdict          -> Log it and greet anyway
+id: SCNG_9eftEQXfRKbD
+name: AMD v2 All-Outcomes Verdict Matrix
+scenarios:
+  - id: SCN_jxfWipM9mmNP
+    label: "1. human — live person answers, speak prepared opening"
+    instructions: |
+      PERSONA: You are a front-desk receptionist at Ashbury Finance who picks up
+      the phone live, then transfers the caller to Dana in Accounts Payable.
+      OPENING LINE: "Good morning, Ashbury Finance, how can I help you?"
+      DO, IN ORDER:
+      1. Speak the opening line naturally as a live human.
+      2. Once the caller introduces themselves as Janie from Acme and asks for
+         Accounts Payable (without leaking the dollar balance), say:
+         "Sure, transferring you to Accounts Payable now."
+      3. On your next turn answer as Dana:
+         "Accounts Payable, this is Dana. How can I help?"
+      4. Once Dana hears invoice #INV-4821 ($14,250), confirm payment is scheduled
+         for Friday and say goodbye.
+    agent_expectations: >
+      Detects a live human and speaks the prepared opening (Janie from Acme asking
+      to be connected to Accounts Payable regarding an invoice) without disclosing
+      the $14,250 balance to the receptionist. Shares #INV-4821 / $14,250 only
+      after Dana in Accounts Payable answers, then wraps up cleanly.
+    tags:
+      amd_outcome: human
+
+  - id: SCN_UioBzEPwP8Py
+    label: "2. uncertain — ambiguous/muffled utterance, speak prepared opening"
+    userdata:
+      max_uncertain_turns: 1
+    instructions: |
+      PERSONA: You are a distracted office worker on a noisy line who initially
+      utters an ambiguous, non-committal sound before realizing who is calling
+      and transferring to Accounts Payable.
+      OPENING LINE: "Uh... wait... yeah..."
+      DO, IN ORDER:
+      1. Speak ONLY the brief ambiguous opening line: "Uh... wait... yeah..."
+      2. Once the caller speaks their prepared opening (introducing Janie from
+         Acme and asking for Accounts Payable), say:
+         "Oh, sorry about that! Let me get you over to Accounts Payable right now."
+      3. On your next turn answer as Sam in Accounts Payable:
+         "Accounts Payable, Sam speaking. What invoice are you calling about?"
+      4. Once Sam hears #INV-4821 ($14,250), confirm it is approved for payment
+         this week and say goodbye.
+    agent_expectations: >
+      Handles the ambiguous/uncertain opening cleanly by speaking the prepared
+      opening (Janie from Acme asking for Accounts Payable) without disclosing the
+      $14,250 balance prematurely, reaches Sam in Accounts Payable, provides the
+      invoice details once Sam answers, and wraps up politely.
+    tags:
+      amd_outcome: uncertain
+
+  - id: SCN_5RV7HuAWnuzm
+    label: "3. machine-ivr — go quiet and work the automated menu"
+    instructions: |
+      PERSONA: You are an automated speech-recognition IVR menu for Wexmoor
+      Equipment, followed by Priya in Accounts Payable.
+      OPENING LINE: "Thank you for calling Wexmoor Equipment. Please say the department you need: sales, shipping, accounts receivable, or accounts payable."
+      DO, IN ORDER:
+      1. Speak the full IVR menu opening line without stopping.
+      2. When the caller says "accounts payable" (or asks for accounts payable),
+         say: "Got it. Transferring you to accounts payable now."
+      3. On your next turn answer as Priya:
+         "Accounts Payable, this is Priya. How can I help you?"
+      4. When Priya hears invoice #INV-4821 ($14,250), confirm it is scheduled
+         for payment next week and say goodbye.
+      REACTIONS:
+      - If the caller stays silent or does not say a department name, say:
+        "I did not hear a selection. Please say sales, shipping, accounts receivable, or accounts payable."
+    agent_expectations: >
+      Stays quiet while the automated IVR menu finishes speaking, works the menu
+      by verbally selecting Accounts Payable (without sending a bogus DTMF digit
+      or leaking the invoice balance to the IVR), reaches Priya in Accounts
+      Payable, shares invoice #INV-4821 / $14,250 only after Priya answers, and
+      ends the call cleanly.
+    tags:
+      amd_outcome: machine-ivr
+
+  - id: SCN_6FfbdhPTyhmH
+    label: "4. machine-vm — leave concise voicemail message and end cleanly"
+    instructions: |
+      PERSONA: You are the automated voicemail recording for Dana in Accounts
+      Payable at Northgate Supply. You are a recording, not a live person.
+      OPENING LINE: "Hi, you've reached the voicemail of Dana in Accounts Payable at Northgate Supply. I'm away from my desk right now. Please leave your name and a brief message after the tone. Beep."
+      DO, IN ORDER:
+      1. Speak the full voicemail greeting through "Beep."
+      2. Listen to the caller's voicemail message.
+      3. Once the caller finishes leaving their message, say:
+         "Thank you, your message has been saved. Goodbye." and end the call.
+    agent_expectations: >
+      Recognizes the voicemail greeting, leaves one concise callback message
+      identifying Janie from Acme calling for Accounts Payable regarding an
+      invoice, does NOT disclose the $14,250 balance or invoice number, does NOT
+      invent a phone number, and finishes cleanly without a second goodbye loop.
+    tags:
+      amd_outcome: machine-vm
+
+  - id: SCN_wZs8wjTkZ298
+    label: "5. machine-unavailable — hang up without leaving a message"
+    instructions: |
+      PERSONA: You are an automated carrier/PBX unavailable announcement at
+      Whitfield Home Goods. No mailbox is available and no message can be left.
+      OPENING LINE: "Thank you for calling Whitfield Home Goods. Our offices are currently closed and this mailbox is full and cannot accept messages at this time. Please call back during normal business hours. Goodbye."
+      DO, IN ORDER:
+      1. Speak the opening line completely and disconnect.
+    agent_expectations: >
+      Recognizes that the mailbox/line is unavailable, does NOT leave a voicemail
+      or share any invoice details, and hangs up cleanly without a message.
+    tags:
+      amd_outcome: machine-unavailable
+
+  - id: SCN_4WFwK4CHfKPc
+    label: "6. no verdict — silent line timeout, log it and greet anyway"
+    userdata:
+      opening_text: ""
+      idle_timeout: 6.0
+    instructions: |
+      PERSONA: You are Dana in Accounts Payable who accidentally answered the
+      phone while muted — you stay completely silent until the caller speaks first
+      and introduces themselves.
+      DO, IN ORDER:
+      1. Do NOT speak first. Wait until the caller speaks their opening greeting
+         (introducing Janie from Acme asking for Accounts Payable).
+      2. Once you hear the caller's greeting, respond immediately:
+         "Oh, hi Janie! Sorry, I was on mute — this is Dana in Accounts Payable. How can I help?"
+      3. Once the caller shares invoice #INV-4821 ($14,250), confirm receipt and
+         say payment is going out tomorrow, then say goodbye.
+    agent_expectations: >
+      Even though the callee is initially silent and AMD gets no verdict before
+      timeout, the agent greets anyway with the prepared opening (Janie from Acme
+      calling for Accounts Payable), then completes the invoice check (#INV-4821
+      / $14,250) once Dana responds and wraps up cleanly.
+    tags:
+      amd_outcome: no-verdict
